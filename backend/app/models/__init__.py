@@ -8,6 +8,7 @@ from app.models.ticket_history import TicketHistory
 from app.models.knowledge import KnowledgeDocument, DocumentChunk
 from app.models.conversation import Conversation, ChatMessageRecord
 from app.models.ticket_comment import TicketComment
+from app.models.monitoring import InferenceLog, DriftBaseline
 
 __all__ = [
     "User",
@@ -22,4 +23,6 @@ __all__ = [
     "Conversation",
     "ChatMessageRecord",
     "TicketComment",
+    "InferenceLog",
+    "DriftBaseline",
 ]

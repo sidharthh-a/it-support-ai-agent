@@ -17,7 +17,10 @@ An enterprise-grade, production-style **AI IT Support platform** with a grounded
 | **Analytics** | Pure SQL aggregation dashboards (Recharts): tickets by priority, resolution rate, incidents by category, top recurring errors, daily trend, knowledge coverage, avg resolution time |
 | **Auth** | JWT (bcrypt password hashing), roles: **admin / support / employee**, role-protected endpoints |
 | **Admin** | User management, system health, embedding/gemini model info, vector dimension, bulk reindex, DB health |
+| **Model Health** | Deterministic drift monitoring (admin): per-chat inference signals, PSI on retrieval similarity, embedding-centroid distance, no-match/intent/grounding/latency drift, baseline snapshots, Recharts trend — see [docs/monitoring.md](docs/monitoring.md) |
 | **Hardening** | Security headers, per-IP rate limiting, request IDs, structured logging, strict environment validation, no wildcard CORS in production, `/health` `/ready` `/live` probes |
+
+**Drift monitoring (deterministic, no extra dependencies):** each chat request logs one anonymised row (intent, tools, top-1/mean similarity, no-match flag, grounding rejection, latency, query embedding). `GET /api/v1/admin/drift` compares a baseline window with the last `DRIFT_WINDOW_DAYS` days using PSI, centroid cosine distance and rate/percentile changes. Logging is best-effort and never blocks chat. The `/model-health` page shows badges, baseline vs current values and a daily trend; admins can freeze the current window as the baseline. Details: [docs/monitoring.md](docs/monitoring.md).
 
 **6 Agentic Tools** (deterministic, repository-backed):
 `search_documents` · `search_tickets` · `get_ticket_history` · `search_error_logs` · `create_ticket` · `update_ticket`

@@ -289,6 +289,15 @@ export const api = {
     return request<AnalyticsDashboard>(`/analytics/dashboard?days=${days}`);
   },
 
+  // --- Model health (admin) ---
+  async getDrift(windowDays = 7) {
+    return request<DriftReport>(`/admin/drift?window_days=${windowDays}`);
+  },
+
+  async snapshotDriftBaseline(windowDays = 7) {
+    return request<DriftBaselineSnapshot>(`/admin/drift/baseline?window_days=${windowDays}`, { method: 'POST' });
+  },
+
   // --- Admin ---
   async getSystemInfo() {
     return request<SystemInfo>('/admin/system');
@@ -499,6 +508,58 @@ export interface AnalyticsDashboard {
     documents_by_category: { category: string; count: number }[];
   };
   resolution_rate_by_category: { category: string; total: number; resolved: number; rate: number }[];
+}
+
+export interface DriftMetric {
+  detector: string;
+  name: string;
+  status: 'ok' | 'warning' | 'drift' | 'insufficient_data';
+  baseline_value?: number | null;
+  current_value?: number | null;
+  score?: number | null;
+  threshold_warning: number;
+  threshold_drift: number;
+  baseline_samples: number;
+  current_samples: number;
+  unit: string;
+  message: string;
+}
+
+export interface DriftWindowInfo {
+  sample_size: number;
+  similarity_sample_size: number;
+  embedding_count: number;
+  no_match_rate?: number | null;
+  source?: string | null;
+  created_at?: string | null;
+  since?: string | null;
+  until?: string | null;
+}
+
+export interface DriftTrendPoint {
+  date: string;
+  requests: number;
+  avg_top1_similarity?: number | null;
+  no_match_rate?: number | null;
+}
+
+export interface DriftReport {
+  generated_at: string;
+  window_days: number;
+  min_samples: number;
+  overall_status: 'ok' | 'warning' | 'drift' | 'insufficient_data';
+  baseline: DriftWindowInfo;
+  current: DriftWindowInfo;
+  metrics: DriftMetric[];
+  trend: DriftTrendPoint[];
+}
+
+export interface DriftBaselineSnapshot {
+  status: string;
+  sample_size: number;
+  window_days: number;
+  created_at: string;
+  message: string;
 }
 
 export interface SystemInfo {

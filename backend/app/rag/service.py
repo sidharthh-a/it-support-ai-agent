@@ -71,8 +71,23 @@ class RAGService:
             self.db.commit()
         return self.knowledge_repo.get_document_by_id(doc_id)
 
-    def search_knowledge(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
+    def search_knowledge(
+        self,
+        query: str,
+        limit: int = 5,
+        vector_sink: Optional[Any] = None,
+    ) -> List[Dict[str, Any]]:
+        """Search the knowledge base.
+
+        `vector_sink` optionally receives the query embedding (attribute
+        `query_embedding`) so drift logging reuses it instead of recomputing.
+        """
         query_vector = embedding_service.embed_query(query)
+        if vector_sink is not None:
+            try:
+                vector_sink.query_embedding = query_vector
+            except Exception:
+                pass
         return self.knowledge_repo.vector_search_chunks(
             query_embedding=query_vector,
             query_text=query,

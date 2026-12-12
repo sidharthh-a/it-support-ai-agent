@@ -7,6 +7,7 @@ import { ChatPage } from './pages/ChatPage';
 import { TicketsPage } from './pages/TicketsPage';
 import { KnowledgePage } from './pages/KnowledgePage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
+import { ModelHealthPage } from './pages/ModelHealthPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { Spinner } from './components/ui/Spinner';
 
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="tickets" element={<TicketsPage />} />
         <Route path="knowledge" element={<KnowledgePage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="model-health" element={<ModelHealthPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/chat" replace />} />

@@ -68,6 +68,23 @@ class Settings(BaseSettings):
     # Rate limiting (requests per minute per client IP)
     RATE_LIMIT_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))
 
+    # Model / data drift monitoring (deterministic, see docs/monitoring.md)
+    DRIFT_WINDOW_DAYS: int = int(os.getenv("DRIFT_WINDOW_DAYS", "7"))
+    DRIFT_BASELINE_SIZE: int = int(os.getenv("DRIFT_BASELINE_SIZE", "200"))
+    DRIFT_MIN_SAMPLES: int = int(os.getenv("DRIFT_MIN_SAMPLES", "30"))
+    DRIFT_PSI_BINS: int = int(os.getenv("DRIFT_PSI_BINS", "10"))
+    DRIFT_PSI_WARNING: float = float(os.getenv("DRIFT_PSI_WARNING", "0.1"))
+    DRIFT_PSI_DRIFT: float = float(os.getenv("DRIFT_PSI_DRIFT", "0.25"))
+    # Centroid cosine distance (0 = identical, 2 = opposite)
+    DRIFT_EMBEDDING_WARNING: float = float(os.getenv("DRIFT_EMBEDDING_WARNING", "0.05"))
+    DRIFT_EMBEDDING_DRIFT: float = float(os.getenv("DRIFT_EMBEDDING_DRIFT", "0.15"))
+    # Absolute rate change (percentage points, 0.05 = 5 points)
+    DRIFT_RATE_WARNING: float = float(os.getenv("DRIFT_RATE_WARNING", "0.05"))
+    DRIFT_RATE_DRIFT: float = float(os.getenv("DRIFT_RATE_DRIFT", "0.15"))
+    # Relative latency change (0.25 = 25% slower)
+    DRIFT_LATENCY_WARNING: float = float(os.getenv("DRIFT_LATENCY_WARNING", "0.25"))
+    DRIFT_LATENCY_DRIFT: float = float(os.getenv("DRIFT_LATENCY_DRIFT", "0.5"))
+
     @field_validator("ENVIRONMENT")
     @classmethod
     def validate_environment(cls, v: str) -> str:
@@ -90,6 +107,23 @@ class Settings(BaseSettings):
         if v <= 0 or v > 4096:
             raise ValueError("EMBEDDING_DIMENSION must be a positive integer <= 4096")
         return v
+
+    @model_validator(mode="after")
+    def validate_drift_thresholds(self) -> "Settings":
+        pairs = [
+            (self.DRIFT_PSI_WARNING, self.DRIFT_PSI_DRIFT, "DRIFT_PSI"),
+            (self.DRIFT_EMBEDDING_WARNING, self.DRIFT_EMBEDDING_DRIFT, "DRIFT_EMBEDDING"),
+            (self.DRIFT_RATE_WARNING, self.DRIFT_RATE_DRIFT, "DRIFT_RATE"),
+            (self.DRIFT_LATENCY_WARNING, self.DRIFT_LATENCY_DRIFT, "DRIFT_LATENCY"),
+        ]
+        for warning, drift, name in pairs:
+            if warning < 0 or drift <= 0 or drift <= warning:
+                raise ValueError(f"{name}_DRIFT must be greater than {name}_WARNING")
+        if self.DRIFT_MIN_SAMPLES < 2:
+            raise ValueError("DRIFT_MIN_SAMPLES must be >= 2")
+        if self.DRIFT_BASELINE_SIZE < self.DRIFT_MIN_SAMPLES:
+            raise ValueError("DRIFT_BASELINE_SIZE must be >= DRIFT_MIN_SAMPLES")
+        return self
 
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     @classmethod

@@ -33,6 +33,10 @@ except ImportError:  # pragma: no cover
 # Constants & Models
 # ---------------------------------------------------------------------------
 
+class GroundingValidationError(ValueError):
+    """The generated answer broke the grounding rules and was rejected."""
+
+
 NO_GROUNDED_PROCEDURE_MSG = (
     "No grounded troubleshooting procedure was found in the knowledge base. "
     "Please contact your IT administrator or submit an IT support ticket."
@@ -341,7 +345,7 @@ def _validate_grounded_response(
                     ]
                 )
                 if not err_mentioned_negatively:
-                    raise ValueError(
+                    raise GroundingValidationError(
                         f"Response substitutes unrelated error code {unrelated_error} for query error {extracted_error}"
                     )
 
@@ -358,7 +362,7 @@ def _validate_grounded_response(
         normalized_answer = re.sub(r"\s+", " ", resp.answer)
         numbered_steps = re.findall(r"(?:^|[\.\n\?\!])\s*\d+[\.\)]\s+", normalized_answer)
         if len(numbered_steps) >= 2:
-            raise ValueError("Response fabricates troubleshooting steps not present in evidence")
+            raise GroundingValidationError("Response fabricates troubleshooting steps not present in evidence")
 
     return resp
 
@@ -559,6 +563,7 @@ def generate_grounded_response(
     evidence: Union[EvidenceBundle, Dict[str, Any]],
     client: Optional[Any] = None,
     model_name: Optional[str] = None,
+    trace: Optional[Dict[str, Any]] = None,
 ) -> GroundedResponse:
     """
     Generate a strictly grounded IT support response.
@@ -589,6 +594,10 @@ def generate_grounded_response(
                 model_name=model_name,
             )
         except Exception as exc:
+            if trace is not None and isinstance(exc, ValueError):
+                # A rejected answer counts as an override: the deterministic
+                # grounded fallback replaced the LLM output.
+                trace["rejected"] = True
             logger.warning(
                 "Gemini response generation failed (%s); falling back to deterministic grounded assembly",
                 type(exc).__name__,

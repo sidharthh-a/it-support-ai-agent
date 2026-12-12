@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
@@ -17,6 +18,7 @@ from app.agents.response_generator import (
     EvidenceBundle,
     GroundedResponse,
 )
+from app.services.drift_service import InferenceSignal, record_inference_signal
 
 
 # Minimum cosine-similarity score for a RAG result to be considered relevant.
@@ -242,16 +244,40 @@ def build_and_run_agent(
     gemini_client: Optional[Any] = None,
     gemini_model: Optional[str] = None,
 ) -> ChatResponse:
+    """Run the agent and record drift signals.
+
+    Logging is best-effort by design: a logging failure never changes the
+    chat answer or raises to the caller.
+    """
+    started = time.perf_counter()
+    signal = InferenceSignal()
+    try:
+        return _run_agent(db, user_message, history, gemini_client, gemini_model, signal)
+    finally:
+        signal.latency_ms = round((time.perf_counter() - started) * 1000.0, 2)
+        record_inference_signal(db, signal)
+
+
+def _run_agent(
+    db: Session,
+    user_message: str,
+    history: List[ChatMessage] = None,
+    gemini_client: Optional[Any] = None,
+    gemini_model: Optional[str] = None,
+    signal: Optional[InferenceSignal] = None,
+) -> ChatResponse:
     """
     Deterministic grounded dual-retrieval agent with Gemini response synthesis.
 
     All retrieval calls are performed in a controlled manner.
     The retrieved evidence bundle is passed to the grounded response generator.
     """
+    signal = signal if signal is not None else InferenceSignal()
     # ------------------------------------------------------------------ #
     # Intent Routing (Safety overrides -> Gemini router -> Fallback)     #
     # ------------------------------------------------------------------ #
     intent_result = route_query(user_message, client=gemini_client, model_name=gemini_model)
+    signal.intent = intent_result.intent.value
 
     if intent_result.intent == QueryIntent.CASUAL:
         return ChatResponse(
@@ -319,6 +345,7 @@ def build_and_run_agent(
             "category": "network" if "vpn" in query_lower or "wifi" in query_lower else "software"
         })
         tools_used_list.append(ToolCallDetail(tool_name="create_ticket", arguments={"title": user_message[:50]}, result_summary=tool_res))
+        signal.tools_used = [t.tool_name for t in tools_used_list]
         try:
             ticket_created_info = json.loads(tool_res)
         except Exception:
@@ -392,7 +419,7 @@ def build_and_run_agent(
 
     if do_rag:
         try:
-            rag_docs = rag_service.search_knowledge(user_message, 3)
+            rag_docs = rag_service.search_knowledge(user_message, 3, vector_sink=signal)
         except Exception as e:
             logger.warning(f"search_knowledge failed: {e}")
             rag_docs = []
@@ -442,6 +469,21 @@ def build_and_run_agent(
                 "search_type": d.get("search_type", "vector"),
             })
 
+    # Retrieval quality signals for drift monitoring
+    vector_scores = [
+        float(s.get("score", 0.0))
+        for s in rag_sources
+        if s.get("search_type") == "vector" and s.get("score") is not None
+    ]
+    if vector_scores:
+        signal.top1_similarity = vector_scores[0]
+        signal.mean_similarity = sum(vector_scores) / len(vector_scores)
+    has_text_fallback = any(s.get("search_type") == "text" for s in rag_sources)
+    best_score = signal.top1_similarity if signal.top1_similarity is not None else 0.0
+    signal.no_match = (not rag_sources) or (
+        best_score < RAG_RELEVANCE_THRESHOLD and not has_text_fallback
+    )
+
     # ------------------------------------------------------------------ #
     # Auto-escalation for critical/urgent queries                         #
     # ------------------------------------------------------------------ #
@@ -478,12 +520,15 @@ def build_and_run_agent(
         ticket_created_info=ticket_created_info,
     )
 
+    grounding_trace: Dict[str, Any] = {}
     grounded_res = generate_grounded_response(
         query=user_message,
         evidence=evidence_bundle,
         client=gemini_client,
         model_name=gemini_model,
+        trace=grounding_trace,
     )
+    signal.grounding_rejected = bool(grounding_trace.get("rejected"))
 
     answer = grounded_res.answer
 
@@ -496,6 +541,7 @@ def build_and_run_agent(
         if escalation_note not in answer and f"#{ticket_created_info.get('ticket_number')}" not in answer:
             answer = f"{answer}\n\n{escalation_note}"
 
+    signal.tools_used = [t.tool_name for t in tools_used_list]
     return ChatResponse(
         answer=answer,
         tools_used=tools_used_list,
