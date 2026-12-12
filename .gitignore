@@ -3,9 +3,6 @@
 .env.*
 !.env.example
 
-# Local AI agent files
-.freebuff/
-
 # Python
 venv/
 .venv/
@@ -17,6 +14,8 @@ htmlcov/
 
 # Node
 node_modules/
+# Local drift simulation database
+backend/drift_demo.db
 dist/
 
 # Logs

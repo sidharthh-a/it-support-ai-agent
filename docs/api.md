@@ -89,6 +89,8 @@ Statuses: `open` · `in_progress` · `resolved` · `closed` · `escalated` · Pr
 | POST | `/admin/users` | Create user |
 | PATCH | `/admin/users/{id}` | Update user |
 | GET | `/admin/logs` | Recent system logs (from `error_logs`) |
+| GET | `/admin/drift` | Model/data drift report. Query: `window_days` (1–90, default `DRIFT_WINDOW_DAYS`). Returns `overall_status`, `baseline`, `current`, `metrics[]` and `trend[]`; each metric has `status`, `score`, `baseline_value`, `current_value` and thresholds |
+| POST | `/admin/drift/baseline` | Freeze the current window as the new drift baseline. Query: `window_days`. 400 when the window has no logs. Returns `{ status, sample_size, window_days, created_at, message }` |
 
 ## Devices & Incidents *(currently unauthenticated)*
 

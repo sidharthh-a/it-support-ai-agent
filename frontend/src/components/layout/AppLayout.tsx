@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Bot, Ticket, BookOpen, BarChart3, Settings as SettingsIcon, Sun, Moon, LogOut, Menu, X, ShieldCheck } from 'lucide-react';
+import { Bot, Ticket, BookOpen, BarChart3, Activity, Settings as SettingsIcon, Sun, Moon, LogOut, Menu, X, ShieldCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/tickets', label: 'Tickets', icon: Ticket },
   { to: '/knowledge', label: 'Knowledge', icon: BookOpen },
   { to: '/analytics', label: 'Dashboard', icon: BarChart3 },
+  { to: '/model-health', label: 'Model Health', icon: Activity, adminOnly: true },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
@@ -39,7 +40,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
       {/* Nav */}
       <nav className="flex-1 space-y-1 px-3" aria-label="Primary">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin).map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}

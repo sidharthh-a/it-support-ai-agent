@@ -20,6 +20,7 @@ from app.api.v1.devices import router as devices_router
 from app.api.v1.analytics import router as analytics_router
 from app.api.v1.conversations import router as conversations_router
 from app.api.v1.admin import router as admin_router
+from app.api.v1.monitoring import router as monitoring_router
 
 setup_logging()
 
@@ -69,6 +70,7 @@ app.include_router(knowledge_router, prefix=f"{settings.API_V1_STR}/knowledge", 
 app.include_router(devices_router, prefix=f"{settings.API_V1_STR}/devices", tags=["Devices"])
 app.include_router(analytics_router, prefix=f"{settings.API_V1_STR}/analytics", tags=["Analytics"])
 app.include_router(admin_router, prefix=f"{settings.API_V1_STR}/admin", tags=["Admin"])
+app.include_router(monitoring_router, prefix=f"{settings.API_V1_STR}/admin", tags=["Admin"])
 
 
 @app.get("/")
