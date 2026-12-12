@@ -3,9 +3,6 @@
 .env.*
 !.env.example
 
-# Local AI agent files
-.freebuff/
-
 # Python
 venv/
 .venv/
