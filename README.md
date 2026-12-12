@@ -81,8 +81,8 @@ IT Support AI Agent/
 │   │   ├── schemas/       # Pydantic request/response models
 │   │   ├── services/      # analytics_service (SQL aggregations)
 │   │   └── tools/         # deterministic agent tools
-│   ├── alembic/versions/  # 001 initial · 002 vector dim · 003 auth+conversations · 004 comments
-│   ├── tests/             # 226 tests (auth, SSE, grounding, CRUD, analytics, admin, middleware)
+│   ├── alembic/versions/  # 001 initial · 002 vector dim · 003 auth+conversations · 004 comments · 005 model monitoring
+│   ├── tests/             # 244 tests (auth, SSE, grounding, CRUD, analytics, admin, drift, middleware)
 │   ├── seed.py            # synthetic IT dataset (users, devices, tickets, logs, RAG docs)
 │   ├── Dockerfile
 │   └── requirements.txt
@@ -161,7 +161,7 @@ All variables are documented in [`.env.example`](.env.example): database, Gemini
 
 ```bash
 cd backend
-python -m pytest -v        # 226 tests, all Gemini calls mocked
+python -m pytest -v        # 244 tests, all Gemini calls mocked
 ```
 
 Coverage includes: authentication & role permissions, SSE streaming contract, conversation history, knowledge CRUD + reindex, ticket CRUD + comments, analytics SQL aggregations, admin endpoints, grounding safety cases, middleware (request IDs, security headers, rate limiting), config validation.
