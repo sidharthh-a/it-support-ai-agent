@@ -6,7 +6,7 @@ An enterprise-grade, production-style **AI IT Support platform** with a grounded
 
 ---
 
-## ✨ Feature Highlights
+## Feature Highlights
 
 | Area | Capabilities |
 | :--- | :--- |
@@ -27,7 +27,7 @@ An enterprise-grade, production-style **AI IT Support platform** with a grounded
 
 ---
 
-## 🏗 Architecture Diagram
+## Architecture Diagram
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -65,7 +65,7 @@ An enterprise-grade, production-style **AI IT Support platform** with a grounded
 
 ---
 
-## 📁 Folder Structure
+## Folder Structure
 
 ```
 IT Support AI Agent/
@@ -104,7 +104,7 @@ IT Support AI Agent/
 
 ---
 
-## 🚀 Quick Start (Docker Compose)
+## Quick Start (Docker Compose)
 
 ```bash
 # 1. Configure environment
@@ -129,7 +129,7 @@ docker compose --profile dev up frontend-dev
 
 ---
 
-## 💻 Local Development
+## Local Development
 
 ### Backend
 
@@ -157,7 +157,7 @@ All variables are documented in [`.env.example`](.env.example): database, Gemini
 
 ---
 
-## 🧪 Testing
+## Testing
 
 ```bash
 cd backend
@@ -175,7 +175,7 @@ npx tsc --noEmit && npm run build
 
 ---
 
-## 🔌 API Summary
+## API Summary
 
 Full reference: [`docs/api.md`](docs/api.md) · Interactive: `/docs` (Swagger UI)
 
@@ -199,7 +199,7 @@ Full reference: [`docs/api.md`](docs/api.md) · Interactive: `/docs` (Swagger UI
 
 ---
 
-## 🔒 Security & Data Integrity
+## Security & Data Integrity
 
 - **JWT + bcrypt**: passwords hashed with bcrypt; tokens signed HS256 with configurable expiry.
 - **RBAC**: `admin` (users/knowledge/analytics), `support` (tickets), `employee` (chat + own tickets) enforced in dependencies and routers.
@@ -210,7 +210,7 @@ Full reference: [`docs/api.md`](docs/api.md) · Interactive: `/docs` (Swagger UI
 
 ---
 
-## 📚 Documentation
+## Documentation
 
 - [`docs/architecture.md`](docs/architecture.md) — system & agent design, RAG pipeline, intent routing
 - [`docs/api.md`](docs/api.md) — complete endpoint reference
